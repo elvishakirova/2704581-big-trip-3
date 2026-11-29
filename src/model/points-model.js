@@ -27,15 +27,18 @@ export default class PointsModel extends Observable {
     this._notify('update', updatedPoint);
   }
 
-  deletePoint(pointId) {
-    const points = this.getPoints().filter((point) => point.id !== pointId);
+  async deletePoint(pointId) {
+    await this.pointsApiService.deletePoint(pointId);
 
+    const points = this.getPoints().filter((point) => point.id !== pointId);
     this.setPoints(points);
     this._notify('delete');
   }
 
-  addPoint(point) {
-    this.setPoints([...this.getPoints(), point]);
+  async addPoint(point) {
+    const createdPoint = await this.pointsApiService.addPoint(point);
+
+    this.setPoints([...this.getPoints(), createdPoint]);
     this._notify('add');
   }
 }

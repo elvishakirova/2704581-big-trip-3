@@ -1,6 +1,7 @@
-import AbstractStatefulView from '../../framework/view/abstract-stateful-view.js';
 import { createFormHeaderTemplate } from './form-header-view.js';
 import { createFormEventDetailsTemplate } from './form-event-details-view.js';
+import { UserAction } from '../../const.js';
+import AbstractStatefulView from '../../framework/view/abstract-stateful-view.js';
 import flatpickr from 'flatpickr';
 import 'flatpickr/dist/flatpickr.min.css';
 
@@ -92,6 +93,24 @@ export default class EventEditFormView extends AbstractStatefulView {
       destination: destination.id,
       'base_price': price,
     };
+  }
+
+  setRequestState(action = null) {
+    const saveButton = this.element.querySelector('.event__save-btn');
+    const resetButton = this.element.querySelector('.event__reset-btn');
+    const isSaving = action === UserAction.ADD_POINT ||
+      action === UserAction.UPDATE_POINT;
+
+    saveButton.textContent = isSaving ? 'Saving...' : 'Save';
+
+    if (this.#isNew) {
+      resetButton.textContent = 'Cancel';
+      return;
+    }
+
+    resetButton.textContent = action === UserAction.DELETE_POINT
+      ? 'Deleting...'
+      : 'Delete';
   }
 
   setFormSubmitHandler(callback) {

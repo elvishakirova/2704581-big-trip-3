@@ -6,6 +6,7 @@ import EventItemListView from '../view/event-item-list/event-item-list-view.js';
 import NoPointsView from '../view/no-points-view.js';
 import PointPresenter from './point-presenter.js';
 import EventEditFormView from '../view/event-edit-form/event-edit-form-view.js';
+import UiBlocker from '../framework/ui-blocker/ui-blocker.js';
 
 export default class BoardPresenter {
   sortComponent = new SortView();
@@ -14,6 +15,9 @@ export default class BoardPresenter {
   currentSortType = 'sort-day';
   newPointForm = null;
   newEventButton = null;
+
+  #isRequestPending = false;
+  #uiBlocker = new UiBlocker({ lowerLimit: 100, upperLimit: 300 });
 
   constructor({
     boardContainer,
@@ -110,10 +114,7 @@ export default class BoardPresenter {
         return;
       }
 
-      this.handlePointChange(UserAction.ADD_POINT, {
-        ...pointData,
-        id: crypto.randomUUID(),
-      });
+      this.handlePointChange(UserAction.ADD_POINT, pointData);
     });
 
     const listItem = document.createElement('li');
@@ -143,7 +144,7 @@ export default class BoardPresenter {
   }
 
   handleNewPointEsc = (evt) => {
-    if (evt.key === 'Escape') {
+    if (evt.key === 'Escape' && !this.#isRequestPending) {
       this.renderBoard();
     }
   };
@@ -193,21 +194,50 @@ export default class BoardPresenter {
   }
 
   handlePointChange = async (action, point) => {
-    switch (action) {
-      case UserAction.UPDATE_POINT:
-        try {
+    if (this.#isRequestPending) {
+      return;
+    }
+
+    const form = action === UserAction.ADD_POINT
+      ? this.newPointForm
+      : this.pointPresenters.get(point.id)?.eventEditComponent;
+    const formElement = form?.element;
+    let requestFailed = false;
+
+    this.#isRequestPending = true;
+    this.#uiBlocker.block();
+
+    if (formElement) {
+      form.setRequestState(action);
+      formElement.inert = true;
+    }
+
+    try {
+      switch (action) {
+        case UserAction.UPDATE_POINT:
           await this.pointsModel.updatePoint(point);
-        } catch (error) {
-          // eslint-disable-next-line no-console
-          console.error('Не удалось сохранить точку маршрута', error);
+          break;
+        case UserAction.DELETE_POINT:
+          await this.pointsModel.deletePoint(point.id);
+          break;
+        case UserAction.ADD_POINT:
+          await this.pointsModel.addPoint(point);
+          break;
+      }
+    } catch {
+      requestFailed = true;
+    } finally {
+      this.#isRequestPending = false;
+      this.#uiBlocker.unblock();
+
+      if (formElement?.isConnected) {
+        formElement.inert = false;
+        form.setRequestState();
+
+        if (requestFailed) {
+          form.shake();
         }
-        break;
-      case UserAction.DELETE_POINT:
-        this.pointsModel.deletePoint(point.id);
-        break;
-      case UserAction.ADD_POINT:
-        this.pointsModel.addPoint(point);
-        break;
+      }
     }
   };
 

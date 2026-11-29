@@ -26,6 +26,27 @@ export default class PointsApiService extends ApiService {
     return this.#adaptToClient(await ApiService.parseResponse(response));
   }
 
+  async addPoint(point) {
+    const payload = this.#adaptToServer(point);
+    delete payload.id;
+
+    const response = await this._load({
+      url: 'points',
+      method: 'POST',
+      body: JSON.stringify(payload),
+      headers: new Headers({ 'Content-Type': 'application/json' }),
+    });
+
+    return this.#adaptToClient(await ApiService.parseResponse(response));
+  }
+
+  deletePoint(pointId) {
+    return this._load({
+      url: `points/${pointId}`,
+      method: 'DELETE',
+    });
+  }
+
   #adaptToClient(point) {
     return { ...point, offers: [...point.offers] };
   }

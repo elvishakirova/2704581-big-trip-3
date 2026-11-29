@@ -69,7 +69,7 @@ export default class PointPresenter {
   };
 
   onEscKeyDown = (evt) => {
-    if (evt.key === 'Escape') {
+    if (evt.key === 'Escape' && !this.eventEditComponent?.element.inert) {
       this.closeForm();
     }
   };

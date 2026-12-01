@@ -9,7 +9,7 @@ import FilterModel from './model/filter-model.js';
 import PointsApiService from './points-api-service.js';
 import LoadingView from './view/loading-view.js';
 
-const END_POINT = 'https://21.objects.pages.academy/big-trip';
+const END_POINT = 'https://24.objects.htmlacademy.pro/big-trip';
 const AUTHORIZATION = 'Basic 8f31c7d9e42b60a5';
 const pointsApiService = new PointsApiService(END_POINT, AUTHORIZATION);
 
@@ -26,6 +26,7 @@ const tripInfoPresenter = new TripInfoPresenter({
   tripContainer: tripMainElement,
   pointsModel,
   destinationsModel,
+  offersModel,
 });
 
 const boardPresenter = new BoardPresenter({
@@ -71,10 +72,7 @@ async function init() {
     remove(loadingView);
   }
 
-  if (pointsModel.getPoints().length > 0) {
-    tripInfoPresenter.init();
-  }
-
+  tripInfoPresenter.init();
   filterPresenter.init();
   boardPresenter.init();
 }

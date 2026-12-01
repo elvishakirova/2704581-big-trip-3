@@ -23,7 +23,7 @@ export default class FilterPresenter {
     this.pointsModel.addObserver(() => {
       const points = this.pointsModel.getPoints();
 
-      for (const filter of ['future', 'present', 'past']) {
+      for (const filter of ['everything', 'future', 'present', 'past']) {
         const input = filtersView.element.querySelector(`#filter-${filter}`);
         input.disabled = getFilteredPoints(points, filter).length === 0;
       }

@@ -1,17 +1,20 @@
+import he from 'he';
+
 function createOfferTemplate(offer, selectedOffers) {
+  const offerId = he.encode(String(offer.id));
   const isChecked = selectedOffers.includes(offer.id) ? 'checked' : '';
 
   return `
     <div class="event__offer-selector">
       <input class="event__offer-checkbox visually-hidden"
-        id="event-offer-${offer.id}"
+        id="event-offer-${offerId}"
         type="checkbox"
-        name="event-offer-${offer.id}"
+        name="event-offer-${offerId}"
         ${isChecked}>
-      <label class="event__offer-label" for="event-offer-${offer.id}">
-        <span class="event__offer-title">${offer.title}</span>
+      <label class="event__offer-label" for="event-offer-${offerId}">
+        <span class="event__offer-title">${he.encode(offer.title)}</span>
         &plus;&euro;&nbsp;
-        <span class="event__offer-price">${offer.price}</span>
+        <span class="event__offer-price">${he.encode(String(offer.price))}</span>
       </label>
     </div>
   `;

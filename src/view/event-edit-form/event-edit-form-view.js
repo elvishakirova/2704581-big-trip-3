@@ -1,6 +1,6 @@
 import { createFormHeaderTemplate } from './form-header-view.js';
 import { createFormEventDetailsTemplate } from './form-event-details-view.js';
-import { UserAction } from '../../const.js';
+import { FORM_DATE_FORMAT, UserAction } from '../../const.js';
 import AbstractStatefulView from '../../framework/view/abstract-stateful-view.js';
 import flatpickr from 'flatpickr';
 import 'flatpickr/dist/flatpickr.min.css';
@@ -60,9 +60,55 @@ export default class EventEditFormView extends AbstractStatefulView {
     );
   }
 
+  get isLocked() {
+    return this.element.inert;
+  }
+
+  _restoreHandlers() {
+    this.element
+      .querySelector('.event__type-group')
+      .addEventListener('change', this.#onTypeChange);
+
+    const destinationInput = this.element.querySelector('.event__input--destination');
+
+    destinationInput.addEventListener('change', this.#onDestinationChange);
+    destinationInput.addEventListener('input', (evt) => {
+      evt.target.setCustomValidity('');
+    });
+
+    this.element
+      .querySelector('.event__input--price')
+      .addEventListener('input', this.#onPriceInput);
+
+    this.element.addEventListener('change', this.#onOffersChange);
+
+    if (this.#formSubmitHandler) {
+      this.element.addEventListener('submit', this.#formSubmitHandler);
+    }
+
+    if (this.#closeClickHandler) {
+      this.element
+        .querySelector('.event__rollup-btn')
+        .addEventListener('click', this.#closeClickHandler);
+    }
+
+    if (this.#deleteClickHandler) {
+      this.setDeleteClickHandler(this.#deleteClickHandler);
+    }
+
+    if (this.element.isConnected) {
+      this.initDatepickers();
+    }
+  }
+
+  removeElement() {
+    this.#destroyDatepickers();
+    super.removeElement();
+  }
+
   getPointData() {
-    const { date_from: dateFrom, date_to: dateTo } = this._state;
-    const price = Number(this._state.base_price);
+    const { dateFrom, dateTo } = this._state;
+    const price = Number(this._state.basePrice);
 
     const destinationInput = this.element.querySelector(
       '.event__input--destination',
@@ -91,26 +137,28 @@ export default class EventEditFormView extends AbstractStatefulView {
     return {
       ...this._state,
       destination: destination.id,
-      'base_price': price,
+      'basePrice': price,
     };
   }
 
-  setRequestState(action = null) {
-    const saveButton = this.element.querySelector('.event__save-btn');
-    const resetButton = this.element.querySelector('.event__reset-btn');
-    const isSaving = action === UserAction.ADD_POINT ||
-      action === UserAction.UPDATE_POINT;
+  startRequest(action) {
+    const element = this.element;
 
-    saveButton.textContent = isSaving ? 'Saving...' : 'Save';
+    this.#setRequestState(action);
+    element.inert = true;
 
-    if (this.#isNew) {
-      resetButton.textContent = 'Cancel';
-      return;
-    }
+    return (requestFailed) => {
+      if (!element.isConnected) {
+        return;
+      }
 
-    resetButton.textContent = action === UserAction.DELETE_POINT
-      ? 'Deleting...'
-      : 'Delete';
+      element.inert = false;
+      this.#setRequestState();
+
+      if (requestFailed) {
+        this.shake();
+      }
+    };
   }
 
   setFormSubmitHandler(callback) {
@@ -132,103 +180,10 @@ export default class EventEditFormView extends AbstractStatefulView {
       .addEventListener('click', callback);
   }
 
-  _restoreHandlers() {
-    this.element
-      .querySelector('.event__type-group')
-      .addEventListener('change', this.handleTypeChange);
-
-    this.element
-      .querySelector('.event__input--destination')
-      .addEventListener('change', this.handleDestinationChange);
-
-    this.element
-      .querySelector('.event__input--destination')
-      .addEventListener('input', (evt) => {
-        evt.target.setCustomValidity('');
-      });
-
-    this.element
-      .querySelector('.event__input--price')
-      .addEventListener('input', this.handlePriceInput);
-
-    this.element.addEventListener('change', this.handleOffersChange);
-
-    if (this.#formSubmitHandler) {
-      this.element.addEventListener('submit', this.#formSubmitHandler);
-    }
-
-    if (this.#closeClickHandler) {
-      this.element
-        .querySelector('.event__rollup-btn')
-        .addEventListener('click', this.#closeClickHandler);
-    }
-
-    if (this.#deleteClickHandler) {
-      this.setDeleteClickHandler(this.#deleteClickHandler);
-    }
-
-    if (this.element.isConnected) {
-      this.initDatepickers();
-    }
-  }
-
-  handleTypeChange = (evt) => {
-    this.#offersByType = this.#offers.find(
-      (offer) => offer.type === evt.target.value,
-    );
-
-    this.updateElement({
-      type: evt.target.value,
-      offers: [],
-    });
-  };
-
-  handleDestinationChange = (evt) => {
-    const destination = this.#destinations.find(
-      (item) => item.name === evt.target.value,
-    );
-
-    if (!destination) {
-      return;
-    }
-
-    this.#destination = destination;
-
-    this.updateElement({
-      destination: destination.id,
-    });
-  };
-
-  handlePriceInput = (evt) => {
-    const input = evt.target;
-
-    if (!/^[0-9]*$/.test(input.value)) {
-      input.value = String(this._state.base_price ?? '');
-      return;
-    }
-
-    this._setState({ 'base_price': input.value });
-  };
-
-  handleOffersChange = (evt) => {
-    if (!evt.target.matches('.event__offer-checkbox')) {
-      return;
-    }
-
-    const checkedOffers = this.element.querySelectorAll(
-      '.event__offer-checkbox:checked',
-    );
-    const offers = Array.from(checkedOffers, (input) =>
-      input.name.slice('event-offer-'.length),
-    );
-
-    this._setState({ offers });
-  };
-
   initDatepickers() {
     const dateFields = [
-      { name: 'event-start-time', stateKey: 'date_from' },
-      { name: 'event-end-time', stateKey: 'date_to' },
+      { name: 'event-start-time', stateKey: 'dateFrom' },
+      { name: 'event-end-time', stateKey: 'dateTo' },
     ];
 
     this.#datepickers = dateFields.map(({ name, stateKey }) => {
@@ -238,11 +193,11 @@ export default class EventEditFormView extends AbstractStatefulView {
       return flatpickr(input, {
         enableTime: true,
         'time_24hr': true,
-        dateFormat: 'd/m/y H:i',
+        dateFormat: FORM_DATE_FORMAT,
         defaultDate: currentDate ? new Date(currentDate) : undefined,
         onChange: ([date], _dateString, picker) => {
-          const isStart = stateKey === 'date_from';
-          const otherDate = this._state[isStart ? 'date_to' : 'date_from'];
+          const isStart = stateKey === 'dateFrom';
+          const otherDate = this._state[isStart ? 'dateTo' : 'dateFrom'];
 
           if (date && otherDate) {
             const otherTime = new Date(otherDate);
@@ -261,13 +216,79 @@ export default class EventEditFormView extends AbstractStatefulView {
     });
   }
 
-  destroyDatepickers() {
+  #setRequestState(action = null) {
+    const saveButton = this.element.querySelector('.event__save-btn');
+    const resetButton = this.element.querySelector('.event__reset-btn');
+    const isSaving = action === UserAction.ADD_POINT ||
+      action === UserAction.UPDATE_POINT;
+
+    saveButton.textContent = isSaving ? 'Saving...' : 'Save';
+
+    if (this.#isNew) {
+      resetButton.textContent = 'Cancel';
+      return;
+    }
+
+    resetButton.textContent = action === UserAction.DELETE_POINT
+      ? 'Deleting...'
+      : 'Delete';
+  }
+
+  #destroyDatepickers() {
     this.#datepickers.forEach((datepicker) => datepicker.destroy());
     this.#datepickers = [];
   }
 
-  removeElement() {
-    this.destroyDatepickers();
-    super.removeElement();
-  }
+  #onTypeChange = (evt) => {
+    this.#offersByType = this.#offers.find(
+      (offer) => offer.type === evt.target.value,
+    );
+
+    this.updateElement({
+      type: evt.target.value,
+      offers: [],
+    });
+  };
+
+  #onDestinationChange = (evt) => {
+    const destination = this.#destinations.find(
+      (item) => item.name === evt.target.value,
+    );
+
+    if (!destination) {
+      return;
+    }
+
+    this.#destination = destination;
+
+    this.updateElement({
+      destination: destination.id,
+    });
+  };
+
+  #onPriceInput = (evt) => {
+    const input = evt.target;
+
+    if (!/^[0-9]*$/.test(input.value)) {
+      input.value = String(this._state.basePrice ?? '');
+      return;
+    }
+
+    this._setState({ 'basePrice': input.value });
+  };
+
+  #onOffersChange = (evt) => {
+    if (!evt.target.matches('.event__offer-checkbox')) {
+      return;
+    }
+
+    const checkedOffers = this.element.querySelectorAll(
+      '.event__offer-checkbox:checked',
+    );
+    const offers = Array.from(checkedOffers, (input) =>
+      input.name.slice('event-offer-'.length),
+    );
+
+    this._setState({ offers });
+  };
 }

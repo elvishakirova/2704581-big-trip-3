@@ -8,6 +8,7 @@ import PointsModel from './model/points-model.js';
 import FilterModel from './model/filter-model.js';
 import PointsApiService from './points-api-service.js';
 import LoadingView from './view/loading-view.js';
+import LoadingErrorView from './view/loading-error-view.js';
 
 const END_POINT = 'https://24.objects.htmlacademy.pro/big-trip';
 const AUTHORIZATION = 'Basic 8f31c7d9e42b60a5';
@@ -29,12 +30,17 @@ const tripInfoPresenter = new TripInfoPresenter({
   offersModel,
 });
 
+const newEventButton = document.querySelector('.trip-main__event-add-btn');
+
 const boardPresenter = new BoardPresenter({
   boardContainer: tripEventsElement,
   offersModel,
   destinationsModel,
   pointsModel,
   filterModel,
+  onNewPointFormToggle: (isOpen) => {
+    newEventButton.disabled = isOpen;
+  },
 });
 
 const filterPresenter = new FilterPresenter({
@@ -43,14 +49,9 @@ const filterPresenter = new FilterPresenter({
   filterModel,
 });
 
-const newEventButton = document.querySelector('.trip-main__event-add-btn');
-
-newEventButton.addEventListener('click', () => {
-  boardPresenter.openNewPoint(newEventButton);
-});
-
 async function init() {
   const loadingView = new LoadingView();
+  let isLoadingFailed = false;
 
   newEventButton.disabled = true;
   render(loadingView, tripEventsElement);
@@ -67,14 +68,24 @@ async function init() {
     pointsModel.setPoints(points);
     newEventButton.disabled = false;
   } catch {
-    // Модели остаются пустыми, и список покажет заглушку.
+    isLoadingFailed = true;
   } finally {
     remove(loadingView);
   }
 
-  tripInfoPresenter.init();
   filterPresenter.init();
+
+  if (isLoadingFailed) {
+    render(new LoadingErrorView(), tripEventsElement);
+    return;
+  }
+
+  tripInfoPresenter.init();
   boardPresenter.init();
 }
+
+newEventButton.addEventListener('click', () => {
+  boardPresenter.openNewPoint();
+});
 
 init();

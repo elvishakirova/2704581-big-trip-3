@@ -1,19 +1,22 @@
 import AbstractView from '../framework/view/abstract-view.js';
+import { FilterType } from '../const.js';
 
-const messages = {
-  everything: 'Click New Event to create your first point',
-  future: 'There are no future events now',
-  present: 'There are no present events now',
-  past: 'There are no past events now',
+const EMPTY_FILTER_MESSAGES = {
+  [FilterType.EVERYTHING]: 'Click New Event to create your first point',
+  [FilterType.FUTURE]: 'There are no future events now',
+  [FilterType.PRESENT]: 'There are no present events now',
+  [FilterType.PAST]: 'There are no past events now',
 };
 
 export default class NoPointsView extends AbstractView {
-  constructor(filter = 'everything') {
+  #filter;
+
+  constructor(filter = FilterType.EVERYTHING) {
     super();
-    this.filter = filter;
+    this.#filter = filter;
   }
 
   get template() {
-    return `<p class="trip-events__msg">${messages[this.filter]}</p>`;
+    return `<p class="trip-events__msg">${EMPTY_FILTER_MESSAGES[this.#filter]}</p>`;
   }
 }

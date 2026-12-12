@@ -1,22 +1,19 @@
 import AbstractView from '../../framework/view/abstract-view.js';
 import { humanizePointDate, humanizePointTime, getPointDuration } from '../../utils/utils.js';
+import he from 'he';
 
 function createOfferTemplate(offer) {
   return `
     <li class="event__offer">
-      <span class="event__offer-title">${offer.title}</span>
+      <span class="event__offer-title">${he.encode(offer.title)}</span>
       &plus;&euro;&nbsp;
-      <span class="event__offer-price">${offer.price}</span>
+      <span class="event__offer-price">${he.encode(String(offer.price))}</span>
     </li>
   `;
 }
 
-export function createEventItemTemplate(point, destination, offersByType) {
-  const {
-    'date_from': dateFrom,
-    'date_to': dateTo,
-    'is_favorite': isFavorite
-  } = point;
+function createEventItemTemplate(point, destination, offersByType) {
+  const { dateFrom, dateTo, isFavorite } = point;
 
   const date = humanizePointDate(dateFrom);
   const startTime = humanizePointTime(dateFrom);
@@ -27,7 +24,8 @@ export function createEventItemTemplate(point, destination, offersByType) {
     ? 'event__favorite-btn event__favorite-btn--active'
     : 'event__favorite-btn';
 
-  const selectedOffers = offersByType.offers.filter((offer) =>
+  const availableOffers = offersByType?.offers ?? [];
+  const selectedOffers = availableOffers.filter((offer) =>
     point.offers.includes(offer.id),
   );
 
@@ -36,21 +34,21 @@ export function createEventItemTemplate(point, destination, offersByType) {
   return `
     <li class="trip-events__item">
       <div class="event">
-        <time class="event__date" datetime="${dateFrom}">${date}</time>
+        <time class="event__date" datetime="${he.encode(dateFrom)}">${date}</time>
           <div class="event__type">
-            <img class="event__type-icon" width="42" height="42" src="img/icons/${point.type}.png" alt="Event type icon">
+            <img class="event__type-icon" width="42" height="42" src="img/icons/${encodeURIComponent(point.type)}.png" alt="Event type icon">
           </div>
-          <h3 class="event__title">${point.type} ${destination.name}</h3>
+          <h3 class="event__title">${he.encode(point.type)} ${he.encode(destination.name)}</h3>
           <div class="event__schedule">
             <p class="event__time">
-              <time class="event__start-time" datetime="${dateFrom}">${startTime}</time>
+              <time class="event__start-time" datetime="${he.encode(dateFrom)}">${startTime}</time>
               &mdash;
-              <time class="event__end-time" datetime="${dateTo}">${endTime}</time>
+              <time class="event__end-time" datetime="${he.encode(dateTo)}">${endTime}</time>
             </p>
             <p class="event__duration">${duration}</p>
           </div>
           <p class="event__price">
-          &euro;&nbsp;<span class="event__price-value">${point['base_price']}</span>
+          &euro;&nbsp;<span class="event__price-value">${he.encode(String(point.basePrice))}</span>
           </p>
           <h4 class="visually-hidden">Offers:</h4>
           <ul class="event__selected-offers">
@@ -84,6 +82,12 @@ export default class EventItemView extends AbstractView {
 
   get template() {
     return createEventItemTemplate(this.#point, this.#destination, this.#offersByType);
+  }
+
+  shakeIfConnected() {
+    if (this.element.isConnected) {
+      this.shake();
+    }
   }
 
   setEditClickHandler(callback) {

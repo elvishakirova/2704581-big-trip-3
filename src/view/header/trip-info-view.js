@@ -1,10 +1,11 @@
 import AbstractView from '../../framework/view/abstract-view.js';
+import he from 'he';
 
 function createTripInfoTemplate(title, dates, cost) {
   return `
     <section class="trip-main__trip-info  trip-info">
       <div class="trip-info__main">
-        <h1 class="trip-info__title">${title}</h1>
+        <h1 class="trip-info__title">${he.encode(title)}</h1>
 
         <p class="trip-info__dates">${dates}</p>
       </div>

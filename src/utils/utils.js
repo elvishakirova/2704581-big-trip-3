@@ -1,5 +1,6 @@
 import flatpickr from 'flatpickr';
 import dayjs from 'dayjs';
+import { FORM_DATE_FORMAT } from '../const.js';
 
 const DATE_FORMAT = 'MMM DD';
 const TIME_FORMAT = 'HH:mm';
@@ -36,7 +37,7 @@ function getPointDuration(dateFrom, dateTo) {
 }
 
 function humanizeFormDate(date) {
-  return date ? flatpickr.formatDate(new Date(date), 'd/m/y H:i') : '';
+  return date ? flatpickr.formatDate(new Date(date), FORM_DATE_FORMAT) : '';
 }
 
 export { humanizePointDate, humanizePointTime, getPointDuration, humanizeFormDate };

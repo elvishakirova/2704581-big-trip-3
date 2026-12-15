@@ -1,10 +1,11 @@
 import { getFilteredPoints } from '../../utils/filter.js';
+import { FilterType } from '../../const.js';
 import AbstractView from '../../framework/view/abstract-view.js';
 
 function createFiltersTemplate(points) {
-  const hasFuture = getFilteredPoints(points, 'future').length > 0;
-  const hasPresent = getFilteredPoints(points, 'present').length > 0;
-  const hasPast = getFilteredPoints(points, 'past').length > 0;
+  const hasFuture = getFilteredPoints(points, FilterType.FUTURE).length > 0;
+  const hasPresent = getFilteredPoints(points, FilterType.PRESENT).length > 0;
+  const hasPast = getFilteredPoints(points, FilterType.PAST).length > 0;
 
   return `
     <div class="trip-controls__filters">
@@ -16,13 +17,13 @@ function createFiltersTemplate(points) {
         </div>
 
         <div class="trip-filters__filter">
-          <input id="filter-future" class="trip-filters__filter-input visually-hidden" type="radio" name="trip-filter" value="future" ${hasFuture ? '' : 'disabled'}>
-          <label class="trip-filters__filter-label" for="filter-future">Future</label>
+          <input id="filter-${FilterType.FUTURE}" value="${FilterType.FUTURE}" class="trip-filters__filter-input visually-hidden" type="radio" name="trip-filter" ${hasFuture ? '' : 'disabled'}>
+          <label class="trip-filters__filter-label" for="filter-${FilterType.FUTURE}">Future</label>
         </div>
 
         <div class="trip-filters__filter">
-          <input id="filter-present" class="trip-filters__filter-input visually-hidden" type="radio" name="trip-filter" value="present" ${hasPresent ? '' : 'disabled'}>
-          <label class="trip-filters__filter-label" for="filter-present">Present</label>
+          <input id="filter-${FilterType.PRESENT}" value="${FilterType.PRESENT}" class="trip-filters__filter-input visually-hidden" type="radio" name="trip-filter" ${hasPresent ? '' : 'disabled'}>
+          <label class="trip-filters__filter-label" for="filter-${FilterType.PRESENT}">Present</label>
         </div>
 
         <div class="trip-filters__filter">
@@ -36,16 +37,33 @@ function createFiltersTemplate(points) {
   `;
 }
 
-export default class FilterView extends AbstractView {
+export default class FiltersView extends AbstractView {
   #points = [];
+  #filterInputs;
 
   constructor({points}) {
     super();
     this.#points = points;
+    this.#filterInputs = Object.fromEntries(
+      Object.values(FilterType).map((filter) => [
+        filter,
+        this.element.querySelector(`#filter-${filter}`),
+      ]),
+    );
   }
 
   get template() {
     return createFiltersTemplate(this.#points);
+  }
+
+  updateAvailability(points) {
+    Object.entries(this.#filterInputs).forEach(([filter, input]) => {
+      input.disabled = getFilteredPoints(points, filter).length === 0;
+    });
+  }
+
+  setActiveFilter(filter) {
+    this.#filterInputs[filter].checked = true;
   }
 
   setFilterChangeHandler(callback) {

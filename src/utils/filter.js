@@ -1,3 +1,5 @@
+import { FilterType } from '../const.js';
+
 export function getFilteredPoints(points, filter) {
   const todayStart = new Date();
   todayStart.setHours(0, 0, 0, 0);
@@ -6,18 +8,18 @@ export function getFilteredPoints(points, filter) {
   tomorrowStart.setDate(tomorrowStart.getDate() + 1);
 
   switch (filter) {
-    case 'future':
+    case FilterType.FUTURE:
       return points.filter((point) =>
-        Date.parse(point.date_from) >= tomorrowStart.getTime(),
+        Date.parse(point.dateFrom) >= tomorrowStart.getTime(),
       );
-    case 'present':
+    case FilterType.PRESENT:
       return points.filter((point) =>
-        Date.parse(point.date_from) < tomorrowStart.getTime() &&
-        Date.parse(point.date_to) >= todayStart.getTime(),
+        Date.parse(point.dateFrom) < tomorrowStart.getTime() &&
+        Date.parse(point.dateTo) >= todayStart.getTime(),
       );
-    case 'past':
+    case FilterType.PAST:
       return points.filter((point) =>
-        Date.parse(point.date_to) < todayStart.getTime(),
+        Date.parse(point.dateTo) < todayStart.getTime(),
       );
     default:
       return [...points];

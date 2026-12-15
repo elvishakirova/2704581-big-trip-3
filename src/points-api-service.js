@@ -48,7 +48,22 @@ export default class PointsApiService extends ApiService {
   }
 
   #adaptToClient(point) {
-    return { ...point, offers: [...point.offers] };
+    const {
+      base_price: basePrice,
+      date_from: dateFrom,
+      date_to: dateTo,
+      is_favorite: isFavorite,
+      ...rest
+    } = point;
+
+    return {
+      ...rest,
+      basePrice,
+      dateFrom,
+      dateTo,
+      isFavorite,
+      offers: [...point.offers],
+    };
   }
 
   #adaptToServer(point) {
@@ -56,10 +71,10 @@ export default class PointsApiService extends ApiService {
       id: point.id,
       type: point.type,
       destination: point.destination,
-      'base_price': point.base_price,
-      'date_from': point.date_from,
-      'date_to': point.date_to,
-      'is_favorite': point.is_favorite,
+      'base_price': point.basePrice,
+      'date_from': point.dateFrom,
+      'date_to': point.dateTo,
+      'is_favorite': point.isFavorite,
       offers: point.offers,
     };
   }

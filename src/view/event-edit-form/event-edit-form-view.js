@@ -1,6 +1,6 @@
 import { createFormHeaderTemplate } from './form-header-view.js';
 import { createFormEventDetailsTemplate } from './form-event-details-view.js';
-import { FORM_DATE_FORMAT, UserAction } from '../../const.js';
+import { ButtonText, FORM_DATE_FORMAT, UserAction } from '../../const.js';
 import AbstractStatefulView from '../../framework/view/abstract-stateful-view.js';
 import flatpickr from 'flatpickr';
 import 'flatpickr/dist/flatpickr.min.css';
@@ -13,10 +13,12 @@ function createFormTemplate(
   isNew,
 ) {
   return `
-    <form class="event event--edit" action="#" method="post">
-      ${createFormHeaderTemplate(point, destination, destinations, isNew)}
-      ${createFormEventDetailsTemplate(point, destination, offersByType)}
-    </form>
+    <li class="trip-events__item">
+      <form class="event event--edit" action="#" method="post">
+        ${createFormHeaderTemplate(point, destination, destinations, isNew)}
+        ${createFormEventDetailsTemplate(point, destination, offersByType)}
+      </form>
+    </li>
   `;
 }
 
@@ -61,7 +63,7 @@ export default class EventEditFormView extends AbstractStatefulView {
   }
 
   get isLocked() {
-    return this.element.inert;
+    return this.element.getAttribute('aria-busy') === 'true';
   }
 
   _restoreHandlers() {
@@ -110,6 +112,11 @@ export default class EventEditFormView extends AbstractStatefulView {
     const { dateFrom, dateTo } = this._state;
     const price = Number(this._state.basePrice);
 
+    if (!Number.isSafeInteger(price) || price <= 0) {
+      this.shake();
+      return null;
+    }
+
     const destinationInput = this.element.querySelector(
       '.event__input--destination',
     );
@@ -127,9 +134,7 @@ export default class EventEditFormView extends AbstractStatefulView {
     if (
       !dateFrom ||
       !dateTo ||
-      Date.parse(dateTo) < Date.parse(dateFrom) ||
-      !Number.isSafeInteger(price) ||
-      price <= 0
+      Date.parse(dateTo) < Date.parse(dateFrom)
     ) {
       return null;
     }
@@ -145,14 +150,14 @@ export default class EventEditFormView extends AbstractStatefulView {
     const element = this.element;
 
     this.#setRequestState(action);
-    element.inert = true;
+    element.setAttribute('aria-busy', 'true');
 
     return (requestFailed) => {
       if (!element.isConnected) {
         return;
       }
 
-      element.inert = false;
+      element.removeAttribute('aria-busy');
       this.#setRequestState();
 
       if (requestFailed) {
@@ -222,16 +227,16 @@ export default class EventEditFormView extends AbstractStatefulView {
     const isSaving = action === UserAction.ADD_POINT ||
       action === UserAction.UPDATE_POINT;
 
-    saveButton.textContent = isSaving ? 'Saving...' : 'Save';
+    saveButton.textContent = isSaving ? ButtonText.SAVING : ButtonText.SAVE;
 
     if (this.#isNew) {
-      resetButton.textContent = 'Cancel';
+      resetButton.textContent = ButtonText.CANCEL;
       return;
     }
 
     resetButton.textContent = action === UserAction.DELETE_POINT
-      ? 'Deleting...'
-      : 'Delete';
+      ? ButtonText.DELETING
+      : ButtonText.DELETE;
   }
 
   #destroyDatepickers() {

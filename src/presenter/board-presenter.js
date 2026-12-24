@@ -1,6 +1,7 @@
-import { render, remove } from '../framework/render.js';
+import { isEscapeKey } from '../utils/utils.js';
+import { render, remove, RenderPosition } from '../framework/render.js';
 import { getFilteredPoints } from '../utils/filter.js';
-import { FilterType, SortType, UserAction } from '../const.js';
+import { FilterType, SortType, UpdateType, UserAction } from '../const.js';
 import SortView from '../view/sort-view.js';
 import EventItemListView from '../view/event-item-list/event-item-list-view.js';
 import NoPointsView from '../view/no-points-view.js';
@@ -25,9 +26,6 @@ export default class BoardPresenter {
   #destinationsModel;
   #pointsModel;
   #filterModel;
-  #boardOffers;
-  #boardDestinations;
-  #boardPoints;
 
   #isRequestPending = false;
   #uiBlocker = new UiBlocker({
@@ -53,9 +51,31 @@ export default class BoardPresenter {
     this.#onNewPointFormToggle = onNewPointFormToggle;
   }
 
+  get points() {
+    const points = getFilteredPoints(this.#pointsModel.points, this.#filterModel.filter);
+
+    switch (this.#currentSortType) {
+      case SortType.DAY:
+        return points.sort(
+          (a, b) => new Date(a.dateFrom) - new Date(b.dateFrom),
+        );
+
+      case SortType.TIME:
+        return points.sort(
+          (a, b) =>
+            new Date(b.dateTo) -
+            new Date(b.dateFrom) -
+            (new Date(a.dateTo) - new Date(a.dateFrom)),
+        );
+
+      case SortType.PRICE:
+        return points.sort((a, b) => b.basePrice - a.basePrice);
+      default:
+        return points;
+    }
+  }
+
   init() {
-    this.#boardOffers = [...this.#offersModel.getOffers()];
-    this.#boardDestinations = [...this.#destinationsModel.getDestinations()];
     this.#sortComponent.setSortChangeHandler(this.#onSortChange);
 
     this.#renderBoard();
@@ -66,13 +86,13 @@ export default class BoardPresenter {
       return;
     }
 
-    if (this.#filterModel.getFilter() === FilterType.EVERYTHING) {
+    if (this.#filterModel.filter === FilterType.EVERYTHING) {
       this.#onFilterChange();
     } else {
       this.#filterModel.setFilter(FilterType.EVERYTHING);
     }
 
-    if (this.#boardPoints.length === 0) {
+    if (this.#pointsModel.points.length === 0) {
       this.#removeNoPointsMessage();
       render(this.#eventListComponent, this.#boardContainer);
     }
@@ -96,7 +116,7 @@ export default class BoardPresenter {
       this.#onPointChange(UserAction.ADD_POINT, pointData);
     });
 
-    this.#eventListComponent.renderNewPointForm(this.#newPointForm);
+    render(this.#newPointForm, this.#eventListComponent.element, RenderPosition.AFTERBEGIN);
     this.#newPointForm.initDatepickers();
 
     this.#onNewPointFormToggle(true);
@@ -106,22 +126,21 @@ export default class BoardPresenter {
   #renderBoard() {
     this.#closeNewPoint();
     this.#clearPoints();
-    this.#boardPoints = this.#getBoardPoints();
+    const points = this.points;
 
     this.#removeNoPointsMessage();
 
-    if (this.#boardPoints.length === 0) {
+    if (points.length === 0) {
       this.#sortComponent.detach();
       this.#eventListComponent.detach();
-      this.#noPointsComponent = new NoPointsView(this.#filterModel.getFilter());
+      this.#noPointsComponent = new NoPointsView(this.#filterModel.filter);
       render(this.#noPointsComponent, this.#boardContainer);
       return;
     }
 
     render(this.#sortComponent, this.#boardContainer);
     render(this.#eventListComponent, this.#boardContainer);
-    this.#sortPoints();
-    this.#renderPoints();
+    this.#renderPoints(points);
   }
 
   #removeNoPointsMessage() {
@@ -142,9 +161,9 @@ export default class BoardPresenter {
 
     return new EventEditFormView({
       point,
-      destinations: this.#boardDestinations,
-      offers: this.#boardOffers,
-      offersByType: this.#boardOffers.find(
+      destinations: this.#destinationsModel.destinations,
+      offers: this.#offersModel.offers,
+      offersByType: this.#offersModel.offers.find(
         (offer) => offer.type === point.type,
       ),
       isNew: true,
@@ -156,7 +175,7 @@ export default class BoardPresenter {
       return;
     }
 
-    this.#eventListComponent.removeNewPointForm(this.#newPointForm);
+    remove(this.#newPointForm);
 
     this.#newPointForm = null;
     this.#onNewPointFormToggle(false);
@@ -164,17 +183,17 @@ export default class BoardPresenter {
   }
 
   #onNewPointEscKeyDown = (evt) => {
-    if (evt.key === 'Escape' && !this.#isRequestPending) {
+    if (isEscapeKey(evt) && !this.#isRequestPending) {
       this.#renderBoard();
     }
   };
 
-  #renderPoints() {
-    this.#boardPoints.forEach((point) => {
+  #renderPoints(points) {
+    points.forEach((point) => {
       const pointPresenter = new PointPresenter({
         pointContainer: this.#eventListComponent.element,
-        destinations: this.#boardDestinations,
-        offers: this.#boardOffers,
+        destinations: this.#destinationsModel.destinations,
+        offers: this.#offersModel.offers,
         onDataChange: this.#onPointChange,
         onModeChange: this.#onModeChange,
       });
@@ -188,29 +207,6 @@ export default class BoardPresenter {
   #clearPoints() {
     this.#pointPresenters.forEach((presenter) => presenter.destroy());
     this.#pointPresenters.clear();
-  }
-
-  #sortPoints() {
-    switch (this.#currentSortType) {
-      case SortType.DAY:
-        this.#boardPoints.sort(
-          (a, b) => new Date(a.dateFrom) - new Date(b.dateFrom),
-        );
-        break;
-
-      case SortType.TIME:
-        this.#boardPoints.sort(
-          (a, b) =>
-            new Date(b.dateTo) -
-            new Date(b.dateFrom) -
-            (new Date(a.dateTo) - new Date(a.dateFrom)),
-        );
-        break;
-
-      case SortType.PRICE:
-        this.#boardPoints.sort((a, b) => b.basePrice - a.basePrice);
-        break;
-    }
   }
 
   #onPointChange = async (action, point) => {
@@ -252,7 +248,7 @@ export default class BoardPresenter {
   };
 
   #onPointsModelChange = (event, updatedPoint) => {
-    if (event === 'delete' || event === 'add') {
+    if (event === UpdateType.DELETE || event === UpdateType.ADD) {
       this.#renderBoard();
       return;
     }
@@ -264,8 +260,6 @@ export default class BoardPresenter {
       return;
     }
 
-    this.#boardPoints = this.#getBoardPoints();
-    this.#sortPoints();
     pointPresenter?.init(updatedPoint);
   };
 
@@ -281,17 +275,9 @@ export default class BoardPresenter {
 
     this.#currentSortType = sortType;
 
-    this.#sortPoints();
     this.#clearPoints();
-    this.#renderPoints();
+    this.#renderPoints(this.points);
   };
-
-  #getBoardPoints() {
-    return getFilteredPoints(
-      this.#pointsModel.getPoints(),
-      this.#filterModel.getFilter(),
-    );
-  }
 
   #onFilterChange = () => {
     this.#currentSortType = SortType.DAY;

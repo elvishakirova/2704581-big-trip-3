@@ -23,7 +23,7 @@ export default class TripInfoPresenter {
   }
 
   #getTripRoute(points) {
-    const destinations = this.#destinationsModel.getDestinations();
+    const destinations = this.#destinationsModel.destinations;
 
     const cities = points
       .map((point) => destinations.find((item) => item.id === point.destination)?.name ?? 'Unknown')
@@ -33,7 +33,7 @@ export default class TripInfoPresenter {
       ? `${cities[0]} … ${cities[cities.length - 1]}`
       : cities.join(' — ');
 
-    const dateFormat = { day: 'numeric', month: 'short' };
+    const dateFormat = { day: 'numeric', month: 'short', timeZone: 'UTC' };
     const dates = [points[0].dateFrom, points[points.length - 1].dateTo]
       .map((date) => new Date(date).toLocaleDateString('en-GB', dateFormat))
       .join(' — ');
@@ -42,7 +42,7 @@ export default class TripInfoPresenter {
   }
 
   #getTripCost(points) {
-    const offersByType = this.#offersModel.getOffers();
+    const offersByType = this.#offersModel.offers;
 
     return points.reduce((total, point) => {
       const availableOffers = offersByType.find((item) => item.type === point.type)?.offers ?? [];
@@ -58,7 +58,7 @@ export default class TripInfoPresenter {
     remove(this.#tripInfoView);
     this.#tripInfoView = null;
 
-    const points = [...this.#pointsModel.getPoints()].sort(
+    const points = [...this.#pointsModel.points].sort(
       (a, b) => Date.parse(a.dateFrom) - Date.parse(b.dateFrom),
     );
 

@@ -14,7 +14,7 @@ export default class FilterPresenter {
 
   init() {
     const filtersView = new FiltersView({
-      points: this.#pointsModel.getPoints(),
+      points: this.#pointsModel.points,
     });
 
     filtersView.setFilterChangeHandler((filter) => {
@@ -24,7 +24,7 @@ export default class FilterPresenter {
     render(filtersView, this.#filterContainer);
 
     this.#pointsModel.addObserver(() => {
-      filtersView.updateAvailability(this.#pointsModel.getPoints());
+      filtersView.updateAvailability(this.#pointsModel.points);
     });
 
     this.#filterModel.addObserver((_event, filter) => {

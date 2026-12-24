@@ -40,4 +40,8 @@ function humanizeFormDate(date) {
   return date ? flatpickr.formatDate(new Date(date), FORM_DATE_FORMAT) : '';
 }
 
-export { humanizePointDate, humanizePointTime, getPointDuration, humanizeFormDate };
+function isEscapeKey(evt) {
+  return evt.key === 'Escape';
+}
+
+export { isEscapeKey, humanizePointDate, humanizePointTime, getPointDuration, humanizeFormDate };

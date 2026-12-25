@@ -1,11 +1,11 @@
 export default class DestinationsModel {
   #destinations = [];
 
-  getDestinations() {
+  get destinations() {
     return this.#destinations;
   }
 
-  setDestinations(destinations) {
+  set destinations(destinations) {
     this.#destinations = destinations;
   }
 }

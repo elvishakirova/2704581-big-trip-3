@@ -1,3 +1,4 @@
+import { isEscapeKey } from '../utils/utils.js';
 import { render, replace, remove } from '../framework/render.js';
 import { UserAction } from '../const.js';
 import EventItemView from '../view/event-item-list/event-item-view.js';
@@ -112,7 +113,7 @@ export default class PointPresenter {
   };
 
   #onEscKeyDown = (evt) => {
-    if (evt.key === 'Escape' && !this.#eventEditComponent?.isLocked) {
+    if (isEscapeKey(evt) && !this.#eventEditComponent?.isLocked) {
       this.#closeForm();
     }
   };

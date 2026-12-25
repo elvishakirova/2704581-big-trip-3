@@ -58,14 +58,14 @@ async function init() {
 
   try {
     const [points, destinations, offers] = await Promise.all([
-      pointsApiService.getPoints(),
-      pointsApiService.getDestinations(),
-      pointsApiService.getOffers(),
+      pointsApiService.points,
+      pointsApiService.destinations,
+      pointsApiService.offers,
     ]);
 
-    destinationsModel.setDestinations(destinations);
-    offersModel.setOffers(offers);
-    pointsModel.setPoints(points);
+    destinationsModel.destinations = destinations;
+    offersModel.offers = offers;
+    pointsModel.points = points;
     newEventButton.disabled = false;
   } catch {
     isLoadingFailed = true;

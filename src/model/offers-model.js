@@ -1,11 +1,11 @@
 export default class OffersModel {
   #offers = [];
 
-  getOffers() {
+  get offers() {
     return this.#offers;
   }
 
-  setOffers(offers) {
+  set offers(offers) {
     this.#offers = offers;
   }
 }

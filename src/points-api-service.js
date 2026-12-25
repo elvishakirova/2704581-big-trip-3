@@ -1,17 +1,17 @@
 import ApiService from './framework/api-service.js';
 
 export default class PointsApiService extends ApiService {
-  getPoints() {
+  get points() {
     return this._load({ url: 'points' })
       .then(ApiService.parseResponse)
       .then((points) => points.map(this.#adaptToClient));
   }
 
-  getDestinations() {
+  get destinations() {
     return this._load({ url: 'destinations' }).then(ApiService.parseResponse);
   }
 
-  getOffers() {
+  get offers() {
     return this._load({ url: 'offers' }).then(ApiService.parseResponse);
   }
 
